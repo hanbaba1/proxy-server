@@ -328,7 +328,7 @@
       "node-"
     ],
     "probeUrl": "https://www.google.com/generate_204",
-    "probeInterval": "30s",
+    "probeInterval": "10s",
     "enableConcurrency": true
   },
   "routing": {
@@ -340,7 +340,7 @@
           "node-"
         ],
         "strategy": {
-          "type": "random"
+          "type": "leastPing"
         },
         "fallbackTag": "node-002"
       }
