@@ -19,7 +19,7 @@ try:
 except ImportError:
     yaml = None
 
-API_PORT = int(os.environ.get("PORT", "8080"))
+API_PORT = 8080
 API_TOKEN = os.environ.get("API_TOKEN", "93fa270f9b2b67aaf562b3f76b4bc7e3")
 XRAY_BIN = os.environ.get("XRAY_BIN", "/usr/local/bin/xray")
 CONFIG_PATH = os.environ.get("CONFIG_PATH", "/etc/xray/config.json")
