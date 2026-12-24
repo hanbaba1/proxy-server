@@ -30,6 +30,7 @@ REFRESH_SECONDS = 6 * 3600
 
 _lock = threading.Lock()
 _xray = None
+_haproxy = None
 _state = {"source": "default", "nodes": 0, "updated": None, "sub_url": None}
 
 
@@ -52,6 +53,30 @@ def stop_xray():
         except subprocess.TimeoutExpired:
             _xray.kill()
     _xray = None
+
+
+# ---------- whatsapp proxy (haproxy) ----------
+def start_whatsapp():
+    """WhatsApp dedicated proxy: 5222 chat / 587 media (see haproxy.cfg).
+    Failure is logged but must not take down the SOCKS/API service."""
+    global _haproxy
+    cfg = os.environ.get("HAPROXY_CFG", "/etc/haproxy/haproxy.cfg")
+    try:
+        _haproxy = subprocess.Popen(["haproxy", "-f", cfg, "-db"])
+        time.sleep(0.5)
+        if _haproxy.poll() is not None:
+            print("whatsapp haproxy exited, code %s" % _haproxy.returncode,
+                  file=sys.stderr, flush=True)
+            _haproxy = None
+        else:
+            print("whatsapp proxy listening: chat 5222, media 587", flush=True)
+    except Exception as e:  # noqa: BLE001
+        print("whatsapp haproxy failed to start:", e, file=sys.stderr, flush=True)
+        _haproxy = None
+
+
+def whatsapp_alive():
+    return bool(_haproxy and _haproxy.poll() is None)
 
 
 def save_state():
@@ -357,7 +382,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True})
         elif self.path == "/status":
             self._json(200, {"ok": True, "source": _state["source"],
-                             "nodes": _state["nodes"], "updated": _state["updated"]})
+                             "nodes": _state["nodes"], "updated": _state["updated"],
+                             "whatsapp": {"alive": whatsapp_alive(),
+                                          "chat_port": 5222, "media_port": 587}})
         else:
             self._json(404, {"ok": False, "error": "not found"})
 
@@ -403,6 +430,7 @@ if __name__ == "__main__":
     except Exception:
         pass
     start_xray()
+    start_whatsapp()
     threading.Thread(target=refresher, daemon=True).start()
     print("api listening on", API_PORT, flush=True)
     ThreadingHTTPServer(("0.0.0.0", API_PORT), Handler).serve_forever()
